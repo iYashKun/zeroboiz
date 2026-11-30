@@ -1,0 +1,1064 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080b12">
+<title>Omegle-style Living Typography Intro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root { color-scheme: dark; font-family: Inter, Arial, sans-serif; background:#080b12; color:#f7f8fb; }
+* { box-sizing:border-box; }
+html, body { margin:0; min-height:100%; background:#080b12; }
+body { overflow-x:hidden; }
+#word-slot { position:relative; width:100%; height:clamp(150px, 19vw, 250px); overflow:visible; }
+#word-rain { position:fixed; inset:0 auto auto 0; z-index:20; display:block; pointer-events:auto; }
+#word-rain.docked { position:absolute; left:0; top:0; z-index:2; }
+body.intro-active { overflow:hidden; }
+body.intro-active .page-content { visibility:hidden; }
+.page-content { transition:opacity .5s ease; }
+.site-header { height:72px; padding:0 clamp(20px,5vw,72px); display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid rgba(255,255,255,.07); }
+.brand { font-weight:900; letter-spacing:.18em; font-size:13px; color:#dce6f7; }
+.nav { display:flex; gap:24px; color:#9aa7ba; font-size:13px; }
+.hero { max-width:1050px; margin:0 auto; padding:56px 24px 90px; text-align:center; }
+.eyebrow { color:#79e7d4; text-transform:uppercase; letter-spacing:.22em; font-size:11px; font-weight:700; }
+h1 { margin:18px 0 14px; font-size:clamp(34px,6vw,68px); line-height:1.04; letter-spacing:-.055em; }
+.hero p { margin:0 auto; max-width:570px; color:#9ba8ba; line-height:1.7; font-size:15px; }
+.actions { margin-top:30px; display:flex; justify-content:center; gap:12px; flex-wrap:wrap; }
+.action { border:0; border-radius:999px; padding:13px 22px; font:700 13px Inter, sans-serif; cursor:pointer; }
+.primary { color:#07110f; background:#83f0d5; }
+.secondary { color:#e8edf5; background:#1b2432; border:1px solid #303b4d; }
+#intro-skip { position:fixed; z-index:30; right:22px; bottom:22px; border:1px solid rgba(255,255,255,.2); border-radius:999px; padding:10px 15px; color:#fff; background:rgba(12,17,27,.7); backdrop-filter:blur(12px); font:600 12px Inter, sans-serif; cursor:pointer; }
+#intro-skip[hidden] { display:none; }
+#replay { position:fixed; right:22px; top:18px; z-index:5; padding:9px 13px; border-radius:999px; border:1px solid #303b4d; color:#b9c5d5; background:#111925; font:600 11px Inter,sans-serif; cursor:pointer; }
+#experience { display:none; }
+@media (max-width:650px) {
+  .nav { gap:12px; font-size:11px; }
+  .site-header { height:60px; }
+  #word-slot { height:145px; }
+  .hero { padding-top:38px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior:auto !important; }
+}
+</style>
+</head>
+<body>
+  <header class="site-header page-content">
+    <div class="brand">STRANGER / SOCIAL</div>
+    <nav class="nav"><span>About</span><span>Community</span><span>Safety</span></nav>
+  </header>
+
+  <div id="word-slot"><canvas id="word-rain" aria-label="Animated word typography intro"></canvas></div>
+
+  <main class="page-content">
+    <section class="hero">
+      <div class="eyebrow">A little less scrolling. A little more connecting.</div>
+      <h1>Meet someone new.<br>Start with hello.</h1>
+      <p>Random conversations, unexpected perspectives, and real human moments — one hello at a time.</p>
+      <div class="actions">
+        <button class="action primary" type="button">Start chatting</button>
+        <button class="action secondary" type="button">Learn more</button>
+      </div>
+    </section>
+  </main>
+
+  <button id="replay" type="button">↻ Replay intro</button>
+  <button id="intro-skip" type="button">Skip intro →</button>
+  <video id="experience" playsinline muted loop></video>
+
+<script>
+
+window.OMEGLE_CONFIG = {
+  entranceDuration: 5700,
+  entranceSpeed: 150,
+  flowSpeed: 200,
+  flowAmplitude: 200,
+  timing: { flow: 3200, assemble: 2600, hold: 600, dock: 1100 },
+  rain: { desktop: 640, mobile: 160, initialFraction: 0.035, fontScale: 1.1, laneSpacing: 1.25, visibleFraction: 0.5 },
+  letterGap: 20, depth: 68, motion: 56, density: 90,
+  featured: ['HI','STRANGERS','TALK','HELLO','CHAT','MEET','FRIENDS','PEOPLE','SHARE','JOIN','LIVE','WORLD','FUN','CHILL','SMILE','REAL','TOGETHER'],
+  extraEnglish: ['OPEN','PLAY','VOICE','LAUGH','LISTEN','CONNECT','EXPLORE','DISCOVER','CREATE','MUSIC','STORY','MOMENTS','KIND','JOY','NOW','YES','NEW','YOU','SAY','HEY','ALL','ONE','VIBE','WAVE','ROOM','IDEAS','FEEL','FREE','SHARED','WONDER','WELCOME','CURIOUS','BELONG','ANYWHERE','EVERYONE','ONLINE','HUMAN','SPEAK','LEARN'],
+  shortWords: {
+    en: ['HI','WE','US','GO','BE','ON','UP'],
+    es: ['tú','sí','sé','yo','hoy','voz','ver','dar','reír','aquí','vida','hola','unir','jugar','nuevo','libre','real'],
+    fr: ['tu','on','va','ici','ami','jeu','joie','rire','lien','vrai','vie','salut','libre','voix','oser','unis'],
+    pt: ['oi','eu','nós','olá','rir','voz','vida','novo'],
+    de: ['du','wir','neu','echt','frei']
+  },
+  greetings: {
+    es: ['HOLA','amigos','juntos'], fr: ['SALUT','amis','ensemble'],
+    pt: ['OLÁ','amigos','juntos'], de: ['HALLO','echt','gemeinsam'],
+    zh: ['你好'], ja: ['こんにちは'], ko: ['안녕']
+  },
+  languageWeights: { en: 0.68, es: 0.12, fr: 0.10, pt: 0.04, de: 0.035, zh: 0.01, ja: 0.008, ko: 0.007 },
+  repeatLimit: { desktop: 10, mobile: 7, hi: 2 },
+  concepts: [
+    {en:'spontaneous',es:'espontáneo',fr:'spontané',pt:'espontâneo',de:'spontan',zh:'自发',ja:'自然体',ko:'자발적'},
+    {en:'unexpected',es:'inesperado',fr:'inattendu',pt:'inesperado',de:'unerwartet',zh:'意想不到',ja:'予想外',ko:'뜻밖의'},
+    {en:'thrill',es:'emoción',fr:'frisson',pt:'emoção',de:'Nervenkitzel',zh:'兴奋',ja:'わくわく',ko:'설렘'},
+    {en:'novelty',es:'novedad',fr:'nouveauté',pt:'novidade',de:'Neuheit',zh:'新奇',ja:'新鮮さ',ko:'새로움'},
+    {en:'unpredictability',es:'imprevisibilidad',fr:'imprévisibilité',pt:'imprevisibilidade',de:'Unvorhersehbarkeit',zh:'不可预测',ja:'予測不能',ko:'예측 불가'},
+    {en:'authentic',es:'auténtico',fr:'authentique',pt:'autêntico',de:'authentisch',zh:'真实',ja:'ありのまま',ko:'진정한'},
+    {en:'non-performative',es:'sin aparentar',fr:'sans artifice',pt:'sem fingimento',de:'unverstellt',zh:'不刻意表演',ja:'飾らない',ko:'꾸밈없는'},
+    {en:'browser-based',es:'en el navegador',fr:'dans le navigateur',pt:'no navegador',de:'browserbasiert',zh:'基于浏览器',ja:'ブラウザ上',ko:'브라우저 기반'},
+    {en:'worldwide',es:'en todo el mundo',fr:'dans le monde entier',pt:'no mundo inteiro',de:'weltweit',zh:'全球',ja:'世界中',ko:'전 세계'},
+    {en:'practice language',es:'practicar idiomas',fr:'pratiquer une langue',pt:'praticar idiomas',de:'Sprachen üben',zh:'练习语言',ja:'言語練習',ko:'언어 연습'},
+    {en:'expiring media',es:'contenido temporal',fr:'médias éphémères',pt:'mídia temporária',de:'zeitlich begrenzte Medien',zh:'限时媒体',ja:'期限付きメディア',ko:'기간 한정 미디어'},
+    {en:'multi-device',es:'multidispositivo',fr:'multi-appareil',pt:'multidispositivo',de:'geräteübergreifend',zh:'多设备',ja:'複数端末',ko:'멀티 디바이스'}
+  ],
+  colors: [
+    ['#ffac63','#fa8b4d','#fbd1a0','#dd7149'],
+    ['#d4f484','#a9df60','#e7f7b2','#b5c660'],
+    ['#92ecaa','#5ed9a6','#cbffd6','#48bd99'],
+    ['#72f0dc','#39cdbf','#b4fff4','#3aa9a8'],
+    ['#77c8fa','#41aeea','#c6eaff','#548ad5'],
+    ['#e8a7fb','#ca7ae5','#f5d3ff','#a16aca']
+  ]
+};
+
+</script>
+<script>
+( () => {
+    'use strict';
+    const BASE_W = 1760
+      , BASE_H = 510
+      , PI2 = Math.PI * 2;
+    const config = window.OMEGLE_CONFIG
+      , canvas = document.querySelector('#word-rain')
+      , ctx = canvas.getContext('2d', {
+        alpha: true
+    });
+    if (!ctx || !config)
+        return;
+    const V9_REVEAL_END = config.entranceDuration / 1000 * (config.entranceSpeed / 100);
+    const slot = document.querySelector('#word-slot')
+      , skip = document.querySelector('#intro-skip');
+    const content = [...document.querySelectorAll('.page-content')]
+      , reduce = matchMedia('(prefers-reduced-motion: reduce)');
+    const clamp = (n, a, b) => Math.min(b, Math.max(a, n))
+      , smooth = (a, b, n) => {
+        const p = clamp((n - a) / (b - a), 0, 1);
+        return p * p * (3 - 2 * p)
+    }
+    ;
+    const ease = n => n < .5 ? 4 * n * n * n : 1 - Math.pow(-2 * n + 2, 3) / 2;
+    let seed = 3376
+      , letters = []
+      , tokens = []
+      , rain = []
+      , sprites = new Map()
+      , usage = new Map()
+      , pendingUsage = new Map()
+      , raf = 0
+      , started = 0
+      , effectStartedAt = 0
+      , last = 0
+      , flowClock = 0
+      , phase = 'flow';
+    let viewW = 0
+      , viewH = 0
+      , dpr = 1
+      , pointerX = 0
+      , pointerY = 0
+      , targetX = 0
+      , targetY = 0
+      , hiddenAt = 0
+      , resizeTimer = 0
+      , pendingSkip = false;
+    const random = () => {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        return seed / 4294967296
+    }
+    ;
+    const pick = a => a[(random() * a.length) | 0];
+    const off = (w, h) => {
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.ceil(w));
+        c.height = Math.max(1, Math.ceil(h));
+        return c
+    }
+    ;
+    const TEXT_STACK = 'Inter,"Arial Narrow",Arial,"Noto Sans",sans-serif';
+    function measure(text, size, weight=700) {
+        ctx.font = `${weight} ${size}px ${TEXT_STACK}`;
+        return ctx.measureText(text).width
+    }
+    const languages = Object.keys(config.languageWeights);
+    const languagePools = Object.fromEntries(languages.map(lang => [lang, [...(lang === 'en' ? [...config.featured, ...config.extraEnglish] : config.greetings[lang] || []), ...(config.shortWords[lang] || []), ...config.concepts.map(concept => concept[lang]).filter(Boolean)]]));
+    function pickLanguage() {
+        let value = random();
+        for (const lang of languages) {
+            value -= config.languageWeights[lang];
+            if (value <= 0)
+                return lang
+        }
+        return 'en'
+    }
+    function pickWeightedText() {
+        let best = ''
+          , bestCount = Infinity;
+        for (let i = 0; i < 12; i++) {
+            const candidate = pick(languagePools[pickLanguage()])
+              , count = usage.get(candidate.toLocaleLowerCase()) || 0;
+            if (count < bestCount) {
+                best = candidate;
+                bestCount = count;
+                if (count === 0)
+                    break
+            }
+        }
+        return best;
+    }
+    function pickWeightedConcept(concept) {
+        const lang = pickLanguage();
+        return concept[lang] || concept.en
+    }
+    function makeWeightedPool(getPool) {
+        const result = [];
+        for (const lang of languages) {
+            const pool = getPool(lang).filter(Boolean)
+              , slots = Math.round(config.languageWeights[lang] * 200);
+            for (let i = 0; i < slots && pool.length; i++)
+                result.push(pool[Math.floor(i * pool.length / slots)]);
+        }
+        return result;
+    }
+    const replacementWordPool = makeWeightedPool(lang => languagePools[lang]);
+    const replacementConceptPools = config.concepts.map(concept => makeWeightedPool(lang => [concept[lang]]));
+    const largeTerms = new Set(config.featured.map(text => text.toUpperCase()));
+    const mediumTerms = new Set(config.concepts.map(concept => concept.en));
+    const isPriorityTerm = text => largeTerms.has(text.toUpperCase()) || mediumTerms.has(text);
+    const usageKey = text => text.toLocaleLowerCase();
+    const repeatLimit = text => usageKey(text) === 'hi' ? config.repeatLimit.hi : config.repeatLimit[viewW < 650 ? 'mobile' : 'desktop'];
+    const canUse = text => (usage.get(usageKey(text)) || 0) + (pendingUsage.get(usageKey(text)) || 0) < repeatLimit(text);
+    const addUsage = (map, text, amount=1) => {
+        const key = usageKey(text)
+          , next = (map.get(key) || 0) + amount;
+        if (next > 0)
+            map.set(key, next);
+        else
+            map.delete(key)
+    }
+    ;
+    function makeRain() {
+        rain = [];
+        const mobile = viewW < 650
+          , total = config.rain[mobile ? 'mobile' : 'desktop']
+          , lanes = Math.max(10, Math.floor(viewH / ((mobile ? 20 : 23) * config.rain.laneSpacing)))
+          , laneX = Array(lanes).fill(0);
+        for (let i = 0; i < total; i++) {
+            const lane = i % lanes
+              , text = pickWeightedText()
+              , size = ((mobile ? 10 : 11) + Math.floor(random() * 5)) * config.rain.fontScale
+              , width = measure(text, size, 600);
+            rain.push({
+                text,
+                size,
+                color: pick(config.colors[lane % 6]),
+                x: laneX[lane],
+                y: (lane + .8) * viewH / lanes,
+                width,
+                speed: 45 + (lane % 7) * 17,
+                birth: random() * (1 - config.rain.initialFraction) - config.rain.initialFraction
+            });
+            laneX[lane] += width + 28 + random() * 45;
+        }
+        for (const word of rain)
+            word.span = Math.max(viewW + 160, laneX[Math.min(lanes - 1, Math.floor(word.y / (viewH / lanes)))] || viewW + 160);
+        rain = rain.filter( (_, i) => Math.floor((i + 1) * config.rain.visibleFraction) > Math.floor(i * config.rain.visibleFraction));
+    }
+    function drawRain(time, dt) {
+        const T = config.timing
+          , growth = clamp(time / T.flow, 0, 1)
+          , fade = 1 - clamp((time - T.flow) / 500, 0, 1);
+        let visible = 0;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.textBaseline = 'alphabetic';
+        for (const word of rain) {
+            word.x = (word.x + word.speed * dt) % word.span;
+            const alpha = clamp((growth - word.birth) / .16, 0, 1) * fade;
+            if (alpha <= 0)
+                continue;
+            const x = word.x - 100;
+            if (x > viewW || x + word.width < 0)
+                continue;
+            visible++;
+            ctx.font = `600 ${word.size}px Inter,Arial,sans-serif`;
+            ctx.globalAlpha = alpha * .48;
+            ctx.fillStyle = word.color;
+            ctx.shadowColor = word.color;
+            ctx.shadowBlur = 1.4;
+            ctx.fillText(word.text, x, word.y);
+        }
+        ctx.shadowBlur = 0;
+        ctx.globalAlpha = 1;
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        canvas.dataset.rainVisible = visible;
+        canvas.dataset.rainDensity = growth.toFixed(2);
+    }
+    function sprite(text, size, weight, color) {
+        const key = [text, size, weight, color].join('|');
+        if (sprites.has(key))
+            return sprites.get(key);
+        const ratio = 1.8
+          , w = Math.ceil(measure(text, size, weight) + 6)
+          , h = Math.ceil(size * 1.45 + 7)
+          , image = off(w * ratio, h * ratio)
+          , c = image.getContext('2d');
+        c.scale(ratio, ratio);
+        c.textBaseline = 'alphabetic';
+        c.font = `${weight} ${size}px ${TEXT_STACK}`;
+        c.fillStyle = color;
+        c.fillText(text, 3, size * 1.05 + 1);
+        const result = {
+            image,
+            w,
+            h,
+            baseline: size * 1.05 + 1,
+            pad: 3
+        };
+        sprites.set(key, result);
+        return result;
+    }
+    function makeShape(char) {
+        const image = off(530, 510)
+          , c = image.getContext('2d', {
+            willReadFrequently: true
+        });
+        c.font = '900 426px "Arial Black",Inter,Arial,sans-serif';
+        c.textBaseline = 'alphabetic';
+        c.fillStyle = '#fff';
+        c.fillText(char, 28, 415);
+        const data = c.getImageData(0, 0, 530, 510).data;
+        let minX = 530
+          , maxX = 0
+          , minY = 510
+          , maxY = 0;
+        for (let y = 0; y < 510; y += 2)
+            for (let x = 0; x < 530; x += 2)
+                if (data[(y * 530 + x) * 4 + 3] > 100) {
+                    minX = Math.min(minX, x);
+                    maxX = Math.max(maxX, x);
+                    minY = Math.min(minY, y);
+                    maxY = Math.max(maxY, y)
+                }
+        minX = Math.max(0, minX - 2);
+        minY = Math.max(0, minY - 2);
+        maxX = Math.min(529, maxX + 3);
+        maxY = Math.min(509, maxY + 3);
+        const w = maxX - minX + 1
+          , h = maxY - minY + 1
+          , core = new Uint8Array(w * h)
+          , mask = new Uint8Array(w * h);
+        for (let y = 0; y < h; y++)
+            for (let x = 0; x < w; x++)
+                core[y * w + x] = data[((y + minY) * 530 + x + minX) * 4 + 3] > 110 ? 1 : 0;
+        mask.set(core);
+        const around = [[2, 0], [-2, 0], [0, 2], [0, -2], [4, 0], [-4, 0], [0, 4], [0, -4], [3, 3], [-3, 3], [3, -3], [-3, -3]];
+        for (let y = 5; y < h - 5; y++)
+            for (let x = 5; x < w - 5; x++)
+                if (!core[y * w + x])
+                    for (const [dx,dy] of around)
+                        if (core[(y + dy) * w + x + dx]) {
+                            mask[y * w + x] = 1;
+                            break
+                        }
+        return {
+            char,
+            w,
+            h,
+            mask,
+            used: [],
+            tokens: [],
+            x: 0,
+            y: 0,
+            scale: 1
+        };
+    }
+    const inside = (l, x, y) => {
+        x = Math.round(x);
+        y = Math.round(y);
+        return x >= 0 && y >= 0 && x < l.w && y < l.h && l.mask[y * l.w + x] === 1
+    }
+    ;
+    function rectangle(x, y, w, h, angle) {
+        const c = Math.abs(Math.cos(angle))
+          , s = Math.abs(Math.sin(angle))
+          , cx = x + w * .5
+          , cy = y - h * .47;
+        return {
+            x: cx - (w * c + h * s) * .5,
+            y: cy - (h * c + w * s) * .5,
+            w: w * c + h * s,
+            h: h * c + w * s
+        }
+    }
+    function fits(l, x, y, w, h, angle, ratio=.78) {
+        const c = Math.cos(angle)
+          , s = Math.sin(angle);
+        let good = 0
+          , total = 0;
+        for (let v = 0; v <= 3; v++)
+            for (let u = 0; u <= 6; u++) {
+                const xx = (u / 6) * w
+                  , yy = -h * (v / 3);
+                total++;
+                if (inside(l, x + xx * c - yy * s, y + xx * s + yy * c))
+                    good++
+            }
+        return good / total >= ratio;
+    }
+    function collides(l, r, quality) {
+        let overlap = 0;
+        for (const b of l.used) {
+            const w = Math.min(r.x + r.w, b.x + b.w) - Math.max(r.x, b.x)
+              , h = Math.min(r.y + r.h, b.y + b.h) - Math.max(r.y, b.y);
+            if (w > 0 && h > 0 && (overlap += w * h) > r.w * r.h * quality)
+                return true
+        }
+        return false;
+    }
+    function addToken(l, opt) {
+        const {tier, source, featured=false, greeting=false, concept=null} = opt
+          , min = tier === 'large' ? 25 : tier === 'medium' ? 14 : 10
+          , max = tier === 'large' ? 32 : tier === 'medium' ? 20 : 13
+          , base = min + random() * (max - min);
+        if (!canUse(source))
+            return false;
+        let best = null;
+        for (let attempt = 0; attempt < 360; attempt++) {
+            const size = base * (attempt > 220 ? .84 : 1) * (attempt > 300 ? .91 : 1);
+            const angle = 0
+              , weight = tier === 'small' ? 600 : featured ? 850 : 700
+              , w = measure(source, size, weight)
+              , h = size * 1.05
+              , x = 12 + random() * (l.w - 24)
+              , y = 14 + random() * (l.h - 28)
+              , r = rectangle(x, y, w, h, angle);
+            if (r.x < 3 || r.y < 3 || r.x + r.w > l.w - 3 || r.y + r.h > l.h - 3 || !fits(l, x, y, w, h, angle, tier === 'large' ? .84 : tier === 'medium' ? .77 : .66) || collides(l, r, tier === 'large' ? .02 : tier === 'medium' ? .13 : .28))
+                continue;
+            best = {
+                x,
+                y,
+                size,
+                angle,
+                w,
+                h,
+                r,
+                weight
+            };
+            break;
+        }
+        if (!best)
+            return false;
+        l.used.push(best.r);
+        const pool = concept !== null ? replacementConceptPools[concept] : greeting ? replacementWordPool : [source]
+          , level = tier === 'large' ? 2 : tier === 'medium' ? 1 : 0;
+        const t = {
+            letter: l,
+            x: best.x,
+            y: best.y,
+            size: best.size,
+            angle: best.angle,
+            width: best.w,
+            height: best.h,
+            tier,
+            featured,
+            concept,
+            baseAlpha: tier === 'large' ? .97 : tier === 'medium' ? .82 : .67,
+            depth: tier === 'large' ? .7 + random() * .3 : tier === 'medium' ? .07 + random() * .62 : -.78 + random() * .45,
+            color: pick(config.colors[l.index]),
+            weight: best.weight,
+            activeWord: source,
+            pool,
+            appear: greeting ? .26 + random() * 1.6 + l.index * .045 : tier === 'large' ? 2.1 + random() * 2.5 + l.index * .18 : 1.4 + random() * 3.8 + l.index * .18,
+            fadeDuration: .5 + random() * .55,
+            replaceAt: 7 + random() * 11,
+            replacePhase: 0,
+            replaceDuration: .78,
+            driftAmp: tier === 'large' ? .75 : tier === 'medium' ? 2.5 : 3.7,
+            phase: random() * PI2,
+            phase2: random() * PI2,
+            speed: .45 + random() * .38,
+            scalePhase: random() * PI2,
+            zPhase: random() * PI2,
+            level
+        };
+        t.sprite = sprite(source, t.size, t.weight, t.color);
+        t.validPool = pool.filter(w => w !== source && measure(w, t.size, t.weight) <= best.w * 1.1 && measure(w, t.size, t.weight) >= best.w * .45);
+        l.tokens.push(t);
+        tokens.push(t);
+        addUsage(usage, source);
+        return true;
+    }
+    function fillStrokes(l) {
+        const step = 10.8 * (100 / config.density) ** .15;
+        for (let y = 7; y < l.h - 2; y += step) {
+            let x = 4;
+            const sample = Math.floor(y - 4);
+            while (x < l.w - 4) {
+                if (!inside(l, x, sample)) {
+                    x++;
+                    continue
+                }
+                const left = x;
+                while (x < l.w - 4 && inside(l, x, sample))
+                    x++;
+                const right = x;
+                if (right - left < 14)
+                    continue;
+                let cursor = left + 3 + random() * 2
+                  , failed = 0;
+                while (cursor < right - 6 && failed < 8) {
+                    const remaining = right - 4 - cursor
+                      , tier = random() < .32 ? 'small' : 'medium'
+                      , size = tier === 'medium' ? 11.5 + random() * 4 : 8.5 + random() * 3;
+                    let text = ''
+                      , pool = []
+                      , concept = null;
+                    for (let a = 0; a < 40; a++) {
+                        const n = random();
+                        let candidate;
+                        if (n < .27)
+                            candidate = pickWeightedText();
+                        else {
+                            concept = (random() * config.concepts.length) | 0;
+                            candidate = pickWeightedConcept(config.concepts[concept])
+                        }
+                        if (isPriorityTerm(candidate) || !canUse(candidate))
+                            continue;
+                        if (measure(candidate, size, 650) < remaining) {
+                            text = candidate;
+                            break
+                        }
+                    }
+                    if (!text) {
+                        const narrow = ['hi', 'yo', '嗨', '你好', '友', '톡', '話', '愛', '嘿', '世界', 'GO', 'hola'].filter(v => !isPriorityTerm(v) && canUse(v) && measure(v, size, 700) < remaining);
+                        if (narrow.length)
+                            text = pick(narrow)
+                    }
+                    if (!text) {
+                        failed++;
+                        cursor += 5;
+                        continue
+                    }
+                    const weight = tier === 'small' ? 550 : random() < .25 ? 800 : 650
+                      , w = measure(text, size, weight)
+                      , angle = 0
+                      , r = rectangle(cursor, y, w, size, angle);
+                    if (!fits(l, cursor, y, w, size, angle, .4)) {
+                        cursor += 7;
+                        failed++;
+                        continue
+                    }
+                    const covers = l.used.some(b => {
+                        const rw = Math.min(r.x + r.w, b.x + b.w) - Math.max(r.x, b.x)
+                          , rh = Math.min(r.y + r.h, b.y + b.h) - Math.max(r.y, b.y);
+                        return rw > 0 && rh > 0 && rw * rh > r.w * r.h * .45
+                    }
+                    );
+                    if (covers) {
+                        cursor += Math.max(7, w * .45);
+                        continue
+                    }
+                    pool = concept !== null ? replacementConceptPools[concept] : text.length <= 5 ? replacementWordPool : [text];
+                    const t = {
+                        letter: l,
+                        x: cursor,
+                        y,
+                        size,
+                        angle,
+                        width: w,
+                        height: size,
+                        tier,
+                        featured: false,
+                        concept,
+                        baseAlpha: tier === 'small' ? .77 : .87,
+                        depth: tier === 'small' ? -.85 + random() * .5 : -.2 + random() * .6,
+                        color: pick(config.colors[l.index]),
+                        weight,
+                        activeWord: text,
+                        pool,
+                        appear: 1.2 + random() * 4.25 + l.index * .14,
+                        fadeDuration: .6 + random() * .65,
+                        replaceAt: 8 + random() * 13,
+                        replacePhase: 0,
+                        replaceDuration: .85,
+                        driftAmp: tier === 'medium' ? 2.1 : 2.8,
+                        phase: random() * PI2,
+                        phase2: random() * PI2,
+                        speed: .3 + random() * .44,
+                        scalePhase: random() * PI2,
+                        zPhase: random() * PI2,
+                        level: tier === 'medium' ? 1 : 0
+                    };
+                    t.sprite = sprite(text, size, weight, t.color);
+                    t.validPool = pool.filter(v => v !== text && measure(v, size, weight) <= w * 1.07 && measure(v, size, weight) >= w * .48);
+                    l.tokens.push(t);
+                    tokens.push(t);
+                    addUsage(usage, text);
+                    cursor += Math.max(8, w + 2 + random() * 3);
+                    failed = 0;
+                }
+            }
+        }
+    }
+    function build() {
+        seed = 3376;
+        sprites.clear();
+        usage.clear();
+        pendingUsage.clear();
+        tokens = [];
+        letters = ['O', 'M', 'E', 'G', 'L', 'E'].map( (char, index) => Object.assign(makeShape(char), {
+            index
+        }));
+        const sum = letters.reduce( (n, l) => n + l.w, 0)
+          , scale = Math.min(1, (BASE_W - 96 - config.letterGap * 5) / sum)
+          , total = sum * scale + config.letterGap * 5;
+        let x = (BASE_W - total) / 2
+          , featured = 0;
+        for (const l of letters) {
+            l.scale = scale;
+            l.x = x;
+            l.y = (BASE_H - l.h * scale) / 2;
+            x += l.w * scale + config.letterGap
+        }
+        const featuredCounts = [3, 2, 3, 4, 2, 3];
+        for (let i = 0; i < letters.length; i++) {
+            const l = letters[i];
+            for (let j = 0; j < featuredCounts[i]; j++)
+                addToken(l, {
+                    tier: 'large',
+                    source: config.featured[featured++],
+                    featured: true
+                });
+            for (let j = 0; j < 2; j++) {
+                const concept = (i * 2 + j) % config.concepts.length;
+                addToken(l, {
+                    tier: 'medium',
+                    source: config.concepts[concept].en,
+                    concept
+                })
+            }
+            for (let j = 0; j < 4; j++)
+                addToken(l, {
+                    tier: j ? 'small' : 'medium',
+                    source: pickWeightedText(),
+                    greeting: true
+                });
+            fillStrokes(l)
+        }
+        tokens.sort( (a, b) => a.depth - b.depth);
+        const replacementCandidates = tokens.filter(t => !t.featured && t.validPool.length).sort( (a, b) => a.phase - b.phase);
+        replacementCandidates.forEach( (token, index) => {
+            token.replaceEnabled = index < 120
+        }
+        );
+        canvas.dataset.wordCount = tokens.length;
+        canvas.dataset.replaceableWordCount = replacementCandidates.filter(t => t.replaceEnabled).length;
+        canvas.dataset.largeTermCount = tokens.filter(t => t.featured).length;
+        canvas.dataset.mediumTermCount = tokens.filter(t => t.concept !== null && t.tier === 'medium').length;
+        canvas.dataset.preset = 'v9-balanced';
+    }
+    function resize(full) {
+        const r = full ? {
+            width: innerWidth,
+            height: innerHeight
+        } : slot.getBoundingClientRect();
+        viewW = Math.max(1, r.width);
+        viewH = Math.max(1, r.height);
+        dpr = clamp(devicePixelRatio || 1, 1, 1.6);
+        canvas.style.width = viewW + 'px';
+        canvas.style.height = viewH + 'px';
+        canvas.width = Math.ceil(viewW * dpr);
+        canvas.height = Math.ceil(viewH * dpr);
+    }
+    function introRect() {
+        const horizontalPadding = viewW <= 740 ? 14 : 52
+          , w = Math.min(1740, Math.max(1, viewW - horizontalPadding))
+          , h = w * BASE_H / BASE_W;
+        return {
+            x: (viewW - w) / 2,
+            y: (viewH - h) / 2,
+            w,
+            h
+        }
+    }
+    function slotRect() {
+        if (phase === 'settled')
+            return {
+                x: 0,
+                y: 0,
+                w: viewW,
+                h: viewH
+            };
+        const r = slot.getBoundingClientRect();
+        return {
+            x: r.left,
+            y: r.top,
+            w: r.width,
+            h: r.height
+        }
+    }
+    function replacement(t, time) {
+        if (!t.replaceEnabled)
+            return 1;
+        if (!t.replacePhase && time > t.replaceAt) {
+            const candidates = t.validPool.filter(word => word !== t.activeWord && canUse(word));
+            if (!candidates.length) {
+                t.replaceAt = time + 2 + random() * 3;
+                return 1
+            }
+            t.replacePhase = 1;
+            t.replaceStart = time;
+            t.nextWord = pick(candidates);
+            t.nextSprite = sprite(t.nextWord, t.size, t.weight, t.color);
+            addUsage(pendingUsage, t.nextWord);
+        }
+        if (t.replacePhase) {
+            const d = time - t.replaceStart
+              , mid = t.replaceDuration / 2;
+            if (d >= mid && !t.flipped) {
+                addUsage(usage, t.activeWord, -1);
+                addUsage(pendingUsage, t.nextWord, -1);
+                addUsage(usage, t.nextWord);
+                t.activeWord = t.nextWord;
+                t.sprite = t.nextSprite;
+                t.flipped = true;
+            }
+            if (d >= t.replaceDuration) {
+                t.nextSprite = null;
+                t.replacePhase = 0;
+                t.flipped = false;
+                t.replaceAt = time + 2 + random() * 3;
+                t.validPool = t.pool.filter(v => v !== t.activeWord && measure(v, t.size, t.weight) <= t.width * 1.1 && measure(v, t.size, t.weight) >= t.width * .45);
+                return 1;
+            }
+            return d < mid ? 1 - smooth(0, mid, d) : smooth(mid, t.replaceDuration, d);
+        }
+        t.flipped = false;
+        return 1;
+    }
+    function drawWord(t, time, intro, rect, assembly=null) {
+        const v9Reveal = smooth(t.appear, t.appear + t.fadeDuration, intro);
+        const reveal = assembly ? Math.max(v9Reveal, assembly.carryAlpha * (1 - assembly.progress)) : v9Reveal;
+        if (reveal < .004)
+            return;
+        const alpha = t.baseAlpha * reveal * replacement(t, time);
+        if (alpha < .008)
+            return;
+        const motion = (config.motion / 100) * (config.flowAmplitude / 100)
+          , period = flowClock * t.speed + t.phase;
+        const dx = Math.sin(period) * t.driftAmp * motion + Math.sin(period * .39 + t.phase2) * t.driftAmp * .28 * motion
+          , dy = Math.cos(period * .72 + t.phase2) * t.driftAmp * .55 * motion;
+        const depth = (config.depth / 100) * t.depth
+          , sceneScale = rect.w / BASE_W
+          , z = Math.sin(flowClock * .22 + t.zPhase) * depth * .014;
+        const scale = (1 + z + Math.sin(flowClock * .36 + t.scalePhase) * (.008 + .006 * (1 - t.level / 2)) * motion) * (1 - (1 - reveal) * .035)
+          , l = t.letter
+          , s = t.sprite;
+        const localX = dx * l.scale * sceneScale + pointerX * depth * 5.2 * sceneScale
+          , localY = dy * l.scale * sceneScale + pointerY * depth * 3.2 * sceneScale;
+        const targetWordX = rect.x + (l.x + t.x * l.scale) * sceneScale + localX
+          , targetWordY = rect.y + (l.y + t.y * l.scale) * sceneScale + localY;
+        const x = assembly ? assembly.startX + localX + (targetWordX - assembly.startX - localX) * assembly.progress : targetWordX;
+        const y = assembly ? assembly.startY + localY + (targetWordY - assembly.startY - localY) * assembly.progress : targetWordY;
+        const rot = 0;
+        let scaleX = sceneScale * l.scale * scale * clamp((t.width + 6) / s.w, .91, 1.08)
+          , scaleY = sceneScale * l.scale * scale;
+        if (assembly) {
+            scaleX = config.rain.fontScale + (scaleX - config.rain.fontScale) * assembly.progress;
+            scaleY = config.rain.fontScale + (scaleY - config.rain.fontScale) * assembly.progress
+        }
+        const sx = dpr * scaleX
+          , sy = dpr * scaleY
+          , c = Math.cos(rot)
+          , sn = Math.sin(rot);
+        ctx.setTransform(sx * c, sx * sn, -sy * sn, sy * c, x * dpr, y * dpr);
+        ctx.globalAlpha = alpha;
+        ctx.drawImage(s.image, 0, 0, s.image.width, s.image.height, -s.pad, -s.baseline, s.w, s.h);
+    }
+    function drawFlowToken(t, x, y, alpha, scale=1, angle=0) {
+        const s = t.sprite
+          , c = Math.cos(angle)
+          , sn = Math.sin(angle)
+          , sx = dpr * scale
+          , sy = dpr * scale;
+        ctx.setTransform(sx * c, sx * sn, -sy * sn, sy * c, x * dpr, y * dpr);
+        ctx.globalAlpha = t.baseAlpha * alpha;
+        ctx.drawImage(s.image, 0, 0, s.image.width, s.image.height, -s.pad, -s.baseline, s.w, s.h);
+    }
+    function drawAssembly(time, dt, rect) {
+        const T = config.timing;
+        pointerX += (targetX - pointerX) * .035;
+        pointerY += (targetY - pointerY) * .035;
+        for (const t of tokens) {
+            if (time < T.flow) {
+                t.flowX += t.flowSpeed * dt;
+                if (t.flowX > viewW + t.width)
+                    t.flowX = -t.width;
+                if (t.flowVisible)
+                    drawFlowToken(t, t.flowX, t.flowY, .76 * clamp((time / T.flow - t.birth) / .15, 0, 1), config.rain.fontScale);
+                continue;
+            }
+            const p = clamp((time - T.flow - t.assembleDelay) / T.assemble, 0, 1);
+            if (p === 0) {
+                t.flowX += t.flowSpeed * dt;
+                if (t.flowX > viewW + t.width)
+                    t.flowX = -t.width;
+                if (t.flowVisible)
+                    drawFlowToken(t, t.flowX, t.flowY, .76, config.rain.fontScale);
+                continue;
+            } else if (!t.captured) {
+                t.startX = t.flowX;
+                t.startY = t.flowY;
+                t.captured = true
+            }
+            const revealProgress = clamp((time - T.flow) / (T.assemble + 440), 0, 1)
+              , intro = revealProgress * V9_REVEAL_END
+              , e = 1 - Math.pow(1 - p, 4);
+            drawWord(t, Math.max(0, (time - T.flow) / 1000), intro, rect, {
+                startX: t.captured ? t.startX : t.flowX,
+                startY: t.captured ? t.startY : t.flowY,
+                progress: e,
+                carryAlpha: t.flowVisible ? .76 : 0
+            });
+        }
+        ctx.globalAlpha = 1;
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+    }
+    function render(time, rect, intro) {
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        pointerX += (targetX - pointerX) * .035;
+        pointerY += (targetY - pointerY) * .035;
+        for (const t of tokens)
+            drawWord(t, time, intro, rect);
+        ctx.globalAlpha = 1;
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+    }
+    function setContent(show) {
+        for (const el of content)
+            el.inert = !show;
+        document.body.classList.toggle('intro-active', !show);
+        skip.hidden = show
+    }
+    function resetWords() {
+        usage.clear();
+        pendingUsage.clear();
+        for (const [i,t] of tokens.entries()) {
+            if (!t.initialWord)
+                t.initialWord = t.activeWord;
+            t.activeWord = t.initialWord;
+            t.sprite = sprite(t.activeWord, t.size, t.weight, t.color);
+            t.nextWord = '';
+            t.nextSprite = null;
+            t.replacePhase = 0;
+            t.flipped = false;
+            t.replaceAt = 8 + random() * 12;
+            addUsage(usage, t.activeWord);
+            if (t.replaceEnabled)
+                t.replaceAt = 2 + random() * 3;
+            t.flowVisible = Math.floor((i + 1) * config.rain.visibleFraction) > Math.floor(i * config.rain.visibleFraction);
+            t.flowX = random() * viewW;
+            t.flowY = 20 + random() * Math.max(1, viewH - 40);
+            t.flowSpeed = 95 + random() * 210;
+            t.birth = random() * .94;
+            t.assembleDelay = random() * 440;
+            t.captured = false;
+        }
+        canvas.dataset.flowWordCount = tokens.filter(t => t.flowVisible).length;
+    }
+    function finish(now=performance.now()) {
+        phase = 'settled';
+        canvas.dataset.phase = phase;
+        setContent(true);
+        canvas.classList.add('docked');
+        resize(false);
+        render((now - effectStartedAt) / 1000, {
+            x: 0,
+            y: 0,
+            w: viewW,
+            h: viewH
+        }, V9_REVEAL_END);
+        playAmbientVideo();
+    }
+    function tick(now) {
+        raf = 0;
+        if (document.hidden)
+            return;
+        const dt = Math.min((now - last) / 1000 || 0, .05);
+        last = now;
+        flowClock += dt * (config.flowSpeed / 100);
+        if (phase === 'settled') {
+            render((now - effectStartedAt) / 1000, {
+                x: 0,
+                y: 0,
+                w: viewW,
+                h: viewH
+            }, V9_REVEAL_END);
+            if (!reduce.matches)
+                raf = requestAnimationFrame(tick);
+            return
+        }
+        const elapsed = now - started
+          , T = config.timing
+          , formationEnd = T.flow + T.assemble + 440
+          , holdEnd = formationEnd + T.hold
+          , dockEnd = holdEnd + T.dock;
+        let rect = introRect();
+        if (elapsed < formationEnd) {
+            phase = elapsed < T.flow ? 'flow' : 'assemble';
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawRain(elapsed, dt);
+            drawAssembly(elapsed, dt, rect);
+        } else if (elapsed < holdEnd) {
+            phase = 'hold';
+            render((now - effectStartedAt) / 1000, rect, V9_REVEAL_END);
+        } else if (elapsed < dockEnd) {
+            phase = 'dock';
+            const p = ease((elapsed - holdEnd) / T.dock)
+              , to = slotRect();
+            rect = {
+                x: rect.x + (to.x - rect.x) * p,
+                y: rect.y + (to.y - rect.y) * p,
+                w: rect.w + (to.w - rect.w) * p,
+                h: rect.h + (to.h - rect.h) * p
+            };
+            render((now - effectStartedAt) / 1000, rect, V9_REVEAL_END);
+        } else {
+            finish(now);
+            if (!reduce.matches)
+                raf = requestAnimationFrame(tick);
+            return
+        }
+        canvas.dataset.phase = phase;
+        raf = requestAnimationFrame(tick);
+    }
+    function start() {
+        cancelAnimationFrame(raf);
+        window.scrollTo({
+            top: 0,
+            behavior: 'instant'
+        });
+        setContent(false);
+        canvas.classList.remove('docked');
+        resize(true);
+        seed = 1547;
+        resetWords();
+        makeRain();
+        pointerX = pointerY = targetX = targetY = 0;
+        flowClock = 0;
+        started = last = performance.now();
+        effectStartedAt = started + config.timing.flow;
+        phase = 'flow';
+        if (reduce.matches || pendingSkip)
+            finish();
+        else
+            raf = requestAnimationFrame(tick);
+    }
+    function skipIntro() {
+        if (!tokens.length) {
+            pendingSkip = true;
+            return
+        }
+        cancelAnimationFrame(raf);
+        finish();
+        if (!reduce.matches)
+            raf = requestAnimationFrame(tick)
+    }
+    canvas.addEventListener('pointermove', e => {
+        if (phase === 'flow')
+            return;
+        const r = canvas.getBoundingClientRect();
+        targetX = clamp(((e.clientX - r.left) / r.width - .5) * 2, -1, 1);
+        targetY = clamp(((e.clientY - r.top) / r.height - .5) * 2, -1, 1)
+    }
+    , {
+        passive: true
+    });
+    canvas.addEventListener('pointerleave', () => {
+        targetX = targetY = 0
+    }
+    );
+    document.querySelector('#replay').addEventListener('click', () => {
+        pendingSkip = false;
+        start()
+    }
+    );
+    skip.addEventListener('click', skipIntro);
+    reduce.addEventListener('change', () => reduce.matches ? skipIntro() : start());
+    window.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout( () => {
+            if (phase === 'settled') {
+                resize(false);
+                render((performance.now() - effectStartedAt) / 1000, {
+                    x: 0,
+                    y: 0,
+                    w: viewW,
+                    h: viewH
+                }, V9_REVEAL_END)
+            } else
+                start()
+        }
+        , 160)
+    }
+    );
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+            hiddenAt = performance.now();
+            cancelAnimationFrame(raf)
+        } else {
+            const hiddenFor = performance.now() - hiddenAt;
+            started += hiddenFor;
+            effectStartedAt += hiddenFor;
+            last = performance.now();
+            if (!reduce.matches)
+                raf = requestAnimationFrame(tick);
+            if (phase === 'settled')
+                playAmbientVideo()
+        }
+    }
+    );
+    const video = document.querySelector('#experience');
+    video.muted = true;
+    video.defaultMuted = true;
+    video.volume = 0;
+    video.controls = false;
+    video.loop = true;
+    video.pause();
+    function playAmbientVideo() {
+        video.muted = true;
+        video.volume = 0;
+        video.play().catch( () => {}
+        )
+    }
+    video.addEventListener('contextmenu', e => e.preventDefault());
+    for (const event of ['pointerdown', 'keydown'])
+        document.addEventListener(event, () => {
+            if (phase === 'settled' && video.paused)
+                playAmbientVideo()
+        }
+        , {
+            passive: true
+        });
+    Promise.all([document.fonts.load('600 12px Inter'), document.fonts.load('900 24px Inter')]).then( () => {
+        build();
+        start()
+    }
+    ).catch( () => {
+        build();
+        start()
+    }
+    );
+}
+)();
+
+</script>
+</body>
+</html>
